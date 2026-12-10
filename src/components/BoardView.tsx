@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { actions, isBlocked, useStore } from '@/lib/store'
+import { STATUSES } from '@/lib/meta'
+import { BlockedBadge, DueLabel, PriorityPill, SubProgress, TagList } from '@/components/ui-bits'
+import type { Status, Task } from '@/lib/types'
+
+export function BoardView({
+  tasks,
+  onOpen,
+  onAdd,
+}: {
+  tasks: Task[]
+  onOpen: (id: string) => void
+  onAdd: (status: Status, title: string) => void
+}) {
+  const all = useStore().tasks
+  const [over, setOver] = useState<Status | null>(null)
+  const [adding, setAdding] = useState<Status | null>(null)
+  const [draft, setDraft] = useState('')
+
+  return (
+    <div className='flex h-full gap-3 overflow-x-auto p-4'>
+      {STATUSES.map((s) => {
+        const col = tasks.filter((t) => t.status === s.id)
+        return (
+          <section
+            key={s.id}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setOver(s.id)
+            }}
+            onDragLeave={() => setOver((o) => (o === s.id ? null : o))}
+            onDrop={(e) => {
+              e.preventDefault()
+              const id = e.dataTransfer.getData('text/plain')
+              setOver(null)
+              if (id) actions.setStatus(id, s.id)
+            }}
+            className={cn('flex w-72 shrink-0 flex-col rounded-lg bg-muted/50 p-2 transition-colors', over === s.id && 'bg-accent ring-2 ring-ring/40')}
+          >
+            <header className='flex items-center gap-2 px-1 pb-2'>
+              <span className={cn('h-2 w-2 rounded-full', s.dot)} />
+              <h2 className='text-sm font-medium'>{s.label}</h2>
+              <span className='text-xs text-muted-foreground'>{col.length}</span>
+            </header>
+
+            <div className='flex-1 space-y-2 overflow-y-auto'>
+              {col.map((t) => (
+                <article
+                  key={t.id}
+                  draggable
+                  tabIndex={0}
+                  onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)}
+                  onClick={() => onOpen(t.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && onOpen(t.id)}
+                  className='cursor-pointer space-y-2 rounded-md border bg-card p-2.5 shadow-sm transition-shadow hover:shadow focus-visible:ring-2 focus-visible:ring-ring'
+                >
+                  <p className={cn('text-sm font-medium leading-snug', t.status === 'done' && 'text-muted-foreground line-through')}>{t.title}</p>
+                  <TagList tags={t.tags} />
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <PriorityPill priority={t.priority} />
+                    <DueLabel task={t} />
+                    <SubProgress task={t} />
+                    {isBlocked(t, all) && <BlockedBadge />}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {adding === s.id ? (
+              <Input
+                autoFocus
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && draft.trim()) {
+                    onAdd(s.id, draft.trim())
+                    setDraft('')
+                  }
+                  if (e.key === 'Escape') setAdding(null)
+                }}
+                onBlur={() => setAdding(null)}
+                placeholder='Judul, Enter untuk simpan'
+                className='mt-2 h-8'
+              />
+            ) : (
+              <button
+                className='mt-2 flex items-center gap-1 rounded px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent'
+                onClick={() => {
+                  setDraft('')
+                  setAdding(s.id)
+                }}
+              >
+                <Plus className='h-4 w-4' />
+                Baru
+              </button>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
