@@ -75,7 +75,30 @@ function load(): State {
 let state: State = load()
 const listeners = new Set<() => void>()
 
-function commit(next: State) {
+// Riwayat untuk undo/redo (hanya di memori, hilang saat halaman dimuat ulang)
+const HISTORY_LIMIT = 100
+const MERGE_WINDOW_MS = 1200
+const past: State[] = []
+const future: State[] = []
+let lastKey = ''
+let lastAt = 0
+
+/**
+ * Simpan state baru. `key` yang sama dalam jendela waktu singkat digabung jadi
+ * satu langkah undo, supaya mengetik judul tidak tercatat per huruf.
+ */
+function commit(next: State, { record = true, key = '' }: { record?: boolean; key?: string } = {}) {
+  if (record) {
+    const now = Date.now()
+    const merge = key !== '' && key === lastKey && now - lastAt < MERGE_WINDOW_MS
+    if (!merge) {
+      past.push(state)
+      if (past.length > HISTORY_LIMIT) past.shift()
+    }
+    future.length = 0
+    lastKey = key
+    lastAt = now
+  }
   state = next
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
@@ -134,6 +157,8 @@ export const actions = {
   },
 
   updateTask(id: string, patch: Partial<Task>) {
+    const keys = Object.keys(patch)
+    const typing = keys.length > 0 && keys.every((k) => k === 'title' || k === 'notes')
     commit({
       ...state,
       tasks: state.tasks.map((t) => {
@@ -144,7 +169,7 @@ export const actions = {
         }
         return next
       }),
-    })
+    }, { key: typing ? `${id}:${keys.join(',')}` : '' })
   },
 
   setStatus(id: string, status: Status) {
@@ -192,6 +217,29 @@ export const actions = {
   reset() {
     commit(seed())
   },
+
+  /** Mengembalikan perubahan terakhir. Mengembalikan false jika tidak ada riwayat. */
+  undo(): boolean {
+    const prev = past.pop()
+    if (!prev) return false
+    future.push(state)
+    lastKey = ''
+    commit(prev, { record: false })
+    return true
+  },
+
+  /** Mengulang perubahan yang baru saja diurungkan. */
+  redo(): boolean {
+    const next = future.pop()
+    if (!next) return false
+    past.push(state)
+    lastKey = ''
+    commit(next, { record: false })
+    return true
+  },
 }
+
+export const canUndo = () => past.length > 0
+export const canRedo = () => future.length > 0
 
 export const getState = () => state

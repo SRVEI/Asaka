@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -172,10 +173,10 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
               variant='ghost'
               className='text-destructive hover:text-destructive'
               onClick={() => {
-                if (window.confirm('Hapus tugas ini?')) {
-                  actions.removeTask(task.id)
-                  onClose()
-                }
+                const title = task.title
+                actions.removeTask(task.id)
+                onClose()
+                toast(`"${title}" dihapus`, { action: { label: 'Urungkan', onClick: () => actions.undo() } })
               }}
             >
               <Trash2 className='mr-2 h-4 w-4' />

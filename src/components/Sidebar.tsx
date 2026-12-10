@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { Download, Layers, Moon, RotateCcw, Sun, Trash2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { actions } from '@/lib/store'
@@ -96,6 +97,7 @@ export function Sidebar({ projects, tasks, scope, onScope, dark, onToggleTheme }
                 if (window.confirm(`Hapus proyek ${p.name} beserta semua tugasnya?`)) {
                   actions.removeProject(p.id)
                   if (scope === p.id) onScope('all')
+                  toast(`Proyek ${p.name} dihapus`, { action: { label: 'Urungkan', onClick: () => actions.undo() } })
                 }
               }}
             >

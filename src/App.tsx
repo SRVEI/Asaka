@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Columns3, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
+import { Columns3, Command as CommandIcon, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
+import { Toaster, toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -12,8 +13,10 @@ import { TableView } from '@/components/TableView'
 import { BoardView } from '@/components/BoardView'
 import { FlowView } from '@/components/FlowView'
 import { TaskSheet } from '@/components/TaskSheet'
+import { CommandPalette } from '@/components/CommandPalette'
 import { fieldCls } from '@/components/ui-bits'
-import type { Status, ViewId } from '@/lib/types'
+import { PRIORITIES } from '@/lib/meta'
+import type { Priority, Status, ViewId } from '@/lib/types'
 
 const VIEWS: { id: ViewId; label: string; icon: LucideIcon }[] = [
   { id: 'summary', label: 'Ringkasan', icon: LayoutDashboard },
@@ -29,6 +32,8 @@ export default function App() {
   const [view, setView] = useState<ViewId>('summary')
   const [query, setQuery] = useState('')
   const [hideDone, setHideDone] = useState(false)
+  const [prio, setPrio] = useState<Priority | 'all'>('all')
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -39,10 +44,11 @@ export default function App() {
     const q = query.trim().toLowerCase()
     return scoped.filter((t) => {
       if (hideDone && t.status === 'done') return false
+      if (prio !== 'all' && t.priority !== prio) return false
       if (!q) return true
       return t.title.toLowerCase().includes(q) || t.tags.some((x) => x.toLowerCase().includes(q))
     })
-  }, [scoped, query, hideDone])
+  }, [scoped, query, hideDone, prio])
 
   const defaultProject = effScope === 'all' ? projects[0]?.id : effScope
 
@@ -55,10 +61,34 @@ export default function App() {
     if (t) setOpenId(t.id)
   }
 
+  const undo = () => {
+    if (actions.undo()) toast('Perubahan diurungkan', { action: { label: 'Ulangi', onClick: () => actions.redo() } })
+    else toast('Belum ada yang bisa diurungkan')
+  }
+  const redo = () => {
+    if (actions.redo()) toast('Perubahan diulang')
+    else toast('Belum ada yang bisa diulang')
+  }
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
-      if (el.closest('input, textarea, select, [contenteditable=true], [role=dialog]') || e.metaKey || e.ctrlKey || e.altKey) return
+      const mod = e.metaKey || e.ctrlKey
+      const key = e.key.toLowerCase()
+      if (mod && !e.altKey && key === 'k') {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+        return
+      }
+      const typing = !!el.closest('input, textarea, select, [contenteditable=true]')
+      // Di kolom teks biarkan undo bawaan browser yang bekerja
+      if (mod && !e.altKey && !typing && (key === 'z' || key === 'y')) {
+        e.preventDefault()
+        if (key === 'y' || e.shiftKey) redo()
+        else undo()
+        return
+      }
+      if (typing || el.closest('[role=dialog]') || mod || e.altKey) return
       if (e.key === '/') {
         e.preventDefault()
         searchRef.current?.focus()
@@ -111,10 +141,27 @@ export default function App() {
               <Search className='pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground' />
               <Input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder='Cari  ( / )' className='h-8 w-40 pl-8 md:w-56' />
             </div>
+            <select
+              className={cn(fieldCls, 'hidden text-xs sm:block')}
+              value={prio}
+              onChange={(e) => setPrio(e.target.value as Priority | 'all')}
+              aria-label='Filter prioritas'
+            >
+              <option value='all'>Semua prioritas</option>
+              {PRIORITIES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
             <label className='hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex'>
               <input type='checkbox' checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
               Sembunyikan selesai
             </label>
+            <Button size='sm' variant='outline' onClick={() => setPaletteOpen(true)} title='Command palette (Ctrl+K)' aria-label='Buka command palette'>
+              <CommandIcon className='h-4 w-4' />
+              <span className='ml-1 hidden text-xs text-muted-foreground lg:inline'>Ctrl K</span>
+            </Button>
             <Button size='sm' onClick={createAndOpen} disabled={!defaultProject} title='Tugas baru (n)'>
               <Plus className='mr-1 h-4 w-4' />
               Baru
@@ -139,6 +186,23 @@ export default function App() {
       </main>
 
       <TaskSheet taskId={openId} onClose={() => setOpenId(null)} />
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        views={VIEWS}
+        projects={projects}
+        tasks={tasks}
+        dark={dark}
+        onNewTask={createAndOpen}
+        onView={setView}
+        onScope={setScope}
+        onOpenTask={setOpenId}
+        onToggleTheme={toggle}
+        onUndo={undo}
+        onRedo={redo}
+      />
+      <Toaster theme={dark ? 'dark' : 'light'} position='bottom-right' closeButton />
     </div>
   )
 }
