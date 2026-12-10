@@ -1,0 +1,144 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { Columns3, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+import { actions, useStore } from '@/lib/store'
+import { useTheme } from '@/hooks/useTheme'
+import { Sidebar } from '@/components/Sidebar'
+import { SummaryView } from '@/components/SummaryView'
+import { TableView } from '@/components/TableView'
+import { BoardView } from '@/components/BoardView'
+import { FlowView } from '@/components/FlowView'
+import { TaskSheet } from '@/components/TaskSheet'
+import { fieldCls } from '@/components/ui-bits'
+import type { Status, ViewId } from '@/lib/types'
+
+const VIEWS: { id: ViewId; label: string; icon: LucideIcon }[] = [
+  { id: 'summary', label: 'Ringkasan', icon: LayoutDashboard },
+  { id: 'table', label: 'Tabel', icon: Table2 },
+  { id: 'board', label: 'Papan', icon: Columns3 },
+  { id: 'flow', label: 'Flowchart', icon: Workflow },
+]
+
+export default function App() {
+  const { projects, tasks } = useStore()
+  const { dark, toggle } = useTheme()
+  const [scope, setScope] = useState('all')
+  const [view, setView] = useState<ViewId>('summary')
+  const [query, setQuery] = useState('')
+  const [hideDone, setHideDone] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  const effScope = scope === 'all' || projects.some((p) => p.id === scope) ? scope : 'all'
+  const project = projects.find((p) => p.id === effScope)
+  const scoped = useMemo(() => (effScope === 'all' ? tasks : tasks.filter((t) => t.projectId === effScope)), [tasks, effScope])
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return scoped.filter((t) => {
+      if (hideDone && t.status === 'done') return false
+      if (!q) return true
+      return t.title.toLowerCase().includes(q) || t.tags.some((x) => x.toLowerCase().includes(q))
+    })
+  }, [scoped, query, hideDone])
+
+  const defaultProject = effScope === 'all' ? projects[0]?.id : effScope
+
+  const create = (status: Status = 'todo', title = 'Tugas baru') => {
+    if (!defaultProject) return null
+    return actions.addTask({ projectId: defaultProject, title, status })
+  }
+  const createAndOpen = () => {
+    const t = create()
+    if (t) setOpenId(t.id)
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest('input, textarea, select, [contenteditable=true], [role=dialog]') || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === '/') {
+        e.preventDefault()
+        searchRef.current?.focus()
+      } else if (e.key === 'n') {
+        e.preventDefault()
+        createAndOpen()
+      } else if (e.key >= '1' && e.key <= '4') {
+        setView(VIEWS[Number(e.key) - 1].id)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  return (
+    <div className='flex h-full'>
+      <Sidebar projects={projects} tasks={tasks} scope={effScope} onScope={setScope} dark={dark} onToggleTheme={toggle} />
+
+      <main className='flex min-w-0 flex-1 flex-col'>
+        <header className='flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5'>
+          <h1 className='truncate text-lg font-semibold'>{project ? `${project.emoji} ${project.name}` : 'Semua tugas'}</h1>
+          <select className={cn(fieldCls, 'md:hidden')} value={effScope} onChange={(e) => setScope(e.target.value)} aria-label='Pilih proyek'>
+            <option value='all'>Semua tugas</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.emoji} {p.name}
+              </option>
+            ))}
+          </select>
+
+          <nav className='flex items-center gap-0.5' aria-label='Tampilan'>
+            {VIEWS.map((v, i) => (
+              <button
+                key={v.id}
+                onClick={() => setView(v.id)}
+                title={`${v.label} (${i + 1})`}
+                className={cn(
+                  'flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent',
+                  view === v.id && 'bg-accent font-medium text-foreground',
+                )}
+              >
+                <v.icon className='h-4 w-4' />
+                <span className='hidden sm:inline'>{v.label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className='ml-auto flex items-center gap-2'>
+            <div className='relative'>
+              <Search className='pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground' />
+              <Input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder='Cari  ( / )' className='h-8 w-40 pl-8 md:w-56' />
+            </div>
+            <label className='hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex'>
+              <input type='checkbox' checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
+              Sembunyikan selesai
+            </label>
+            <Button size='sm' onClick={createAndOpen} disabled={!defaultProject} title='Tugas baru (n)'>
+              <Plus className='mr-1 h-4 w-4' />
+              Baru
+            </Button>
+          </div>
+        </header>
+
+        <div className='min-h-0 flex-1 overflow-auto'>
+          {projects.length === 0 ? (
+            <p className='p-10 text-center text-sm text-muted-foreground'>Belum ada proyek. Buat satu lewat panel samping untuk mulai.</p>
+          ) : (
+            <>
+              {view === 'summary' && <SummaryView tasks={scoped} onOpen={setOpenId} />}
+              {view === 'table' && (
+                <TableView tasks={visible} projects={projects} showProject={effScope === 'all'} onOpen={setOpenId} onAdd={(title) => create('todo', title)} />
+              )}
+              {view === 'board' && <BoardView tasks={visible} onOpen={setOpenId} onAdd={(status, title) => create(status, title)} />}
+              {view === 'flow' && <FlowView projects={projects} scope={effScope} tasks={tasks} onOpen={setOpenId} />}
+            </>
+          )}
+        </div>
+      </main>
+
+      <TaskSheet taskId={openId} onClose={() => setOpenId(null)} />
+    </div>
+  )
+}
