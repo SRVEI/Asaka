@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { addDays, format } from 'date-fns'
 import type { Priority, Project, State, Status, Task } from './types'
 
-const KEY = 'taskflow:v1'
+const KEY = 'asaka:v1'
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 const iso = (n: number) => format(addDays(new Date(), n), 'yyyy-MM-dd')

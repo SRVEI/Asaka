@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const KEY = 'taskflow:theme'
+const KEY = 'asaka:theme'
 
 export function useTheme() {
   const [dark, setDark] = useState(() => {

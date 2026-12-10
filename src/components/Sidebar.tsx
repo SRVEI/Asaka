@@ -35,7 +35,7 @@ export function Sidebar({ projects, tasks, scope, onScope, dark, onToggleTheme }
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `taskflow-${format(new Date(), 'yyyyMMdd')}.json`
+    a.download = `asaka-${format(new Date(), 'yyyyMMdd')}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -60,8 +60,8 @@ export function Sidebar({ projects, tasks, scope, onScope, dark, onToggleTheme }
   return (
     <aside className='hidden w-60 shrink-0 flex-col border-r bg-muted/30 md:flex'>
       <div className='flex items-center gap-2 px-4 py-4'>
-        <div className='flex h-6 w-6 items-center justify-center rounded bg-primary text-xs font-bold text-primary-foreground'>T</div>
-        <span className='font-semibold'>TaskFlow</span>
+        <div className='flex h-6 w-6 items-center justify-center rounded bg-primary text-xs font-bold text-primary-foreground'>A</div>
+        <span className='font-semibold'>Asaka</span>
       </div>
 
       <nav className='flex-1 space-y-0.5 overflow-y-auto px-2'>

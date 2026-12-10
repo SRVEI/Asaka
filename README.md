@@ -1,4 +1,4 @@
-# TaskFlow
+# Asaka
 
 Aplikasi todo list dan project tracker bergaya Notion, dengan flowchart dependensi antar tugas. Data tersimpan di browser (localStorage), tanpa backend.
 
