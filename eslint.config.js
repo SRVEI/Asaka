@@ -19,4 +19,13 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Primitif shadcn/ui yang di-generate: ekspor varian (cva) dan pola upstream
+    files: ['src/components/ui/**/*.{ts,tsx}', 'src/hooks/use-toast.ts'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+    },
+  },
 ])
