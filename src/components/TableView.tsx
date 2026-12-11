@@ -109,7 +109,7 @@ export function TableView({
         {rows.map((t) => {
           const project = projects.find((p) => p.id === t.projectId)
           return (
-            <div key={t.id} className={cn('grid items-center gap-3 rounded px-2 py-1.5 hover:bg-accent/50', COLS)}>
+            <div key={t.id} className={cn('grid items-center gap-3 border-b border-border/70 px-2 py-2 transition-colors hover:bg-accent/40', COLS)}>
               <Checkbox
                 checked={t.status === 'done'}
                 onCheckedChange={(c) => actions.setStatus(t.id, c === true ? 'done' : 'todo')}

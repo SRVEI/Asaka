@@ -39,11 +39,13 @@ export function BoardView({
               setOver(null)
               if (id) actions.setStatus(id, s.id)
             }}
-            className={cn('flex w-72 shrink-0 flex-col rounded-lg bg-muted/50 p-2 transition-colors', over === s.id && 'bg-accent ring-2 ring-ring/40')}
+            className={cn('flex w-72 shrink-0 flex-col rounded-lg p-1.5 transition-colors', over === s.id && 'bg-accent/70')}
           >
             <header className='flex items-center gap-2 px-1 pb-2'>
-              <span className={cn('h-2 w-2 rounded-full', s.dot)} />
-              <h2 className='text-sm font-medium'>{s.label}</h2>
+              <h2 className={cn('inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium', s.chip)}>
+                <span className={cn('h-1.5 w-1.5 rounded-full', s.dot)} />
+                {s.label}
+              </h2>
               <span className='text-xs text-muted-foreground'>{col.length}</span>
             </header>
 
@@ -56,7 +58,7 @@ export function BoardView({
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)}
                   onClick={() => onOpen(t.id)}
                   onKeyDown={(e) => e.key === 'Enter' && onOpen(t.id)}
-                  className='cursor-pointer space-y-2 rounded-md border bg-card p-2.5 shadow-sm transition-shadow hover:shadow focus-visible:ring-2 focus-visible:ring-ring'
+                  className='cursor-pointer space-y-2 rounded-md border bg-card p-2.5 shadow-[0_1px_2px_rgba(15,15,15,0.06)] transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring'
                 >
                   <p className='flex items-start gap-2 text-sm font-medium leading-snug'>
                     <TaskIcon icon={t.icon} className='mt-0.5' />

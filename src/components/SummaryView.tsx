@@ -9,7 +9,7 @@ import type { Task } from '@/lib/types'
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className='rounded-lg border bg-card p-4'>
+    <div className='rounded-lg bg-muted/60 p-4'>
       <p className='text-xs text-muted-foreground'>{label}</p>
       <p className='mt-1 text-2xl font-semibold tabular-nums'>{value}</p>
       {hint && <p className='mt-0.5 text-xs text-muted-foreground'>{hint}</p>}
@@ -58,7 +58,7 @@ export function SummaryView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: str
   const maxWeek = Math.max(1, ...data.week.map((w) => w.n))
 
   return (
-    <div className='mx-auto max-w-5xl space-y-6 p-4 md:p-6'>
+    <div className='max-w-5xl space-y-6 p-4'>
       <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
         <Stat label='Progres' value={`${pct}%`} hint={`${data.done} dari ${tasks.length} selesai`} />
         <Stat label='Sedang berjalan' value={tasks.filter((t) => t.status === 'doing').length} hint='status Dikerjakan' />

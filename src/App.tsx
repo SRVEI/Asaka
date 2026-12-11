@@ -26,6 +26,8 @@ const VIEWS: { id: ViewId; label: string; icon: LucideIcon }[] = [
   { id: 'flow', label: 'Flowchart', icon: Workflow },
 ]
 
+const ghostCtl = 'h-7 rounded px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+
 export default function App() {
   const { projects, tasks } = useStore()
   const { dark, toggle } = useTheme()
@@ -50,6 +52,7 @@ export default function App() {
       return t.title.toLowerCase().includes(q) || t.tags.some((x) => x.toLowerCase().includes(q))
     })
   }, [scoped, query, hideDone, prio])
+  const openCount = scoped.filter((t) => t.status !== 'done').length
 
   const defaultProject = effScope === 'all' ? projects[0]?.id : effScope
 
@@ -109,20 +112,9 @@ export default function App() {
       <Sidebar projects={projects} tasks={tasks} scope={effScope} onScope={setScope} dark={dark} onToggleTheme={toggle} />
 
       <main className='flex min-w-0 flex-1 flex-col'>
-        <header className='flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5'>
-          <div className='flex min-w-0 items-center gap-1.5'>
-            {project ? (
-              <IconPicker value={project.emoji} allowRemove={false} onChange={(emoji) => emoji && actions.updateProject(project.id, { emoji })}>
-                <button type='button' aria-label='Ganti ikon proyek' title='Ganti ikon proyek' className='rounded px-1 text-lg leading-none transition-colors hover:bg-accent'>
-                  {project.emoji}
-                </button>
-              </IconPicker>
-            ) : (
-              <Layers className='h-5 w-5 text-muted-foreground' />
-            )}
-            <h1 className='truncate text-lg font-semibold'>{project ? project.name : 'Semua tugas'}</h1>
-          </div>
-          <select className={cn(fieldCls, 'md:hidden')} value={effScope} onChange={(e) => setScope(e.target.value)} aria-label='Pilih proyek'>
+        {/* Topbar tipis: breadcrumb kiri, pencarian kanan */}
+        <header className='flex h-11 shrink-0 items-center gap-2 px-3'>
+          <select className={cn(fieldCls, 'h-7 md:hidden')} value={effScope} onChange={(e) => setScope(e.target.value)} aria-label='Pilih proyek'>
             <option value='all'>Semua tugas</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -130,58 +122,114 @@ export default function App() {
               </option>
             ))}
           </select>
+          <div className='hidden min-w-0 items-center gap-1.5 text-sm md:flex'>
+            <span className='text-muted-foreground'>Asaka</span>
+            <span className='text-muted-foreground/50'>/</span>
+            {project ? <span>{project.emoji}</span> : <Layers className='h-4 w-4 text-muted-foreground' />}
+            <span className='truncate'>{project ? project.name || 'Tanpa judul' : 'Semua tugas'}</span>
+          </div>
 
-          <nav className='flex items-center gap-0.5' aria-label='Tampilan'>
-            {VIEWS.map((v, i) => (
-              <button
-                key={v.id}
-                onClick={() => setView(v.id)}
-                title={`${v.label} (${i + 1})`}
-                className={cn(
-                  'flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent',
-                  view === v.id && 'bg-accent font-medium text-foreground',
-                )}
-              >
-                <v.icon className='h-4 w-4' />
-                <span className='hidden sm:inline'>{v.label}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className='ml-auto flex items-center gap-2'>
+          <div className='ml-auto flex items-center gap-1'>
             <div className='relative'>
-              <Search className='pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground' />
-              <Input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder='Cari  ( / )' className='h-8 w-40 pl-8 md:w-56' />
+              <Search className='pointer-events-none absolute left-2 top-1.5 h-4 w-4 text-muted-foreground' />
+              <Input
+                ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder='Cari  ( / )'
+                className='h-7 w-36 border-transparent bg-muted/70 pl-8 text-[13px] shadow-none focus-visible:bg-background md:w-52'
+              />
             </div>
-            <select
-              className={cn(fieldCls, 'hidden text-xs sm:block')}
-              value={prio}
-              onChange={(e) => setPrio(e.target.value as Priority | 'all')}
-              aria-label='Filter prioritas'
-            >
-              <option value='all'>Semua prioritas</option>
-              {PRIORITIES.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <label className='hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex'>
-              <input type='checkbox' checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
-              Sembunyikan selesai
-            </label>
-            <Button size='sm' variant='outline' onClick={() => setPaletteOpen(true)} title='Command palette (Ctrl+K)' aria-label='Buka command palette'>
+            <Button size='sm' variant='ghost' className='h-7 px-2' onClick={() => setPaletteOpen(true)} title='Command palette (Ctrl+K)' aria-label='Buka command palette'>
               <CommandIcon className='h-4 w-4' />
               <span className='ml-1 hidden text-xs text-muted-foreground lg:inline'>Ctrl K</span>
-            </Button>
-            <Button size='sm' onClick={createAndOpen} disabled={!defaultProject} title='Tugas baru (n)'>
-              <Plus className='mr-1 h-4 w-4' />
-              Baru
             </Button>
           </div>
         </header>
 
-        <div className='min-h-0 flex-1 overflow-auto'>
+        {/* Header halaman ala Notion: ikon besar, judul, tab tampilan */}
+        <div className='shrink-0 px-6 pt-4 md:px-16'>
+          {project ? (
+            <IconPicker value={project.emoji} allowRemove={false} onChange={(emoji) => emoji && actions.updateProject(project.id, { emoji })}>
+              <button type='button' aria-label='Ganti ikon proyek' title='Ganti ikon' className='-ml-1 rounded-md p-1 text-5xl leading-none transition-colors hover:bg-accent'>
+                {project.emoji}
+              </button>
+            </IconPicker>
+          ) : (
+            <div className='flex h-14 w-14 items-center'>
+              <Layers className='h-11 w-11 text-muted-foreground/70' strokeWidth={1.5} />
+            </div>
+          )}
+          {project ? (
+            <input
+              value={project.name}
+              onChange={(e) => actions.updateProject(project.id, { name: e.target.value })}
+              placeholder='Tanpa judul'
+              aria-label='Nama proyek'
+              className='mt-2 w-full bg-transparent text-3xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/40'
+            />
+          ) : (
+            <h1 className='mt-2 text-3xl font-bold tracking-tight'>Semua tugas</h1>
+          )}
+          <p className='mt-1 text-sm text-muted-foreground'>
+            {openCount} tugas terbuka · {scoped.length} total
+          </p>
+
+          <div className='mt-5 flex flex-wrap items-end gap-x-2 border-b'>
+            <nav className='-mb-px flex items-center' aria-label='Tampilan'>
+              {VIEWS.map((v, i) => (
+                <button
+                  key={v.id}
+                  onClick={() => setView(v.id)}
+                  title={`${v.label} (${i + 1})`}
+                  className={cn(
+                    'flex items-center gap-1.5 border-b-2 border-transparent px-2.5 pb-2 pt-1 text-sm text-muted-foreground transition-colors hover:text-foreground',
+                    view === v.id && 'border-foreground font-medium text-foreground',
+                  )}
+                >
+                  <v.icon className='h-4 w-4' />
+                  <span className='hidden sm:inline'>{v.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className='ml-auto flex items-center gap-1 pb-1.5'>
+              <select
+                className={cn(ghostCtl, 'hidden cursor-pointer appearance-none bg-transparent outline-none sm:block', prio !== 'all' && 'bg-accent text-foreground')}
+                value={prio}
+                onChange={(e) => setPrio(e.target.value as Priority | 'all')}
+                aria-label='Filter prioritas'
+              >
+                <option value='all'>Prioritas: semua</option>
+                {PRIORITIES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Prioritas: {p.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type='button'
+                aria-pressed={hideDone}
+                onClick={() => setHideDone((h) => !h)}
+                className={cn(ghostCtl, 'hidden sm:block', hideDone && 'bg-accent text-foreground')}
+              >
+                Sembunyikan selesai
+              </button>
+              <button
+                type='button'
+                onClick={createAndOpen}
+                disabled={!defaultProject}
+                title='Tugas baru (n)'
+                className='ml-1 flex h-7 items-center gap-1 rounded-md bg-[#2383e2] px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#0077d4] disabled:opacity-50'
+              >
+                <Plus className='h-4 w-4' />
+                Baru
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className='min-h-0 flex-1 overflow-auto px-2 md:px-12'>
           {projects.length === 0 ? (
             <p className='p-10 text-center text-sm text-muted-foreground'>Belum ada proyek. Buat satu lewat panel samping untuk mulai.</p>
           ) : (

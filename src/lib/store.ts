@@ -203,7 +203,9 @@ export const actions = {
   },
 
   updateProject(id: string, patch: Partial<Omit<Project, 'id'>>) {
-    commit({ ...state, projects: state.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
+    // Mengetik nama proyek digabung jadi satu langkah undo
+    const typing = Object.keys(patch).join() === 'name'
+    commit({ ...state, projects: state.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) }, { key: typing ? `project:${id}:name` : '' })
   },
 
   removeProject(id: string) {
