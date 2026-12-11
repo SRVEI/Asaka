@@ -44,15 +44,15 @@ function seed(): State {
       { id: 'p2', name: 'Pribadi', emoji: '🌿' },
     ],
     tasks: [
-      mk('t1', 'p1', 'Riset pengguna', 'done', 'high', -12, [], ['riset']),
+      { ...mk('t1', 'p1', 'Riset pengguna', 'done', 'high', -12, [], ['riset']), icon: '🔬' },
       mk('t2', 'p1', 'Susun spesifikasi produk', 'done', 'high', -8, ['t1'], ['produk']),
-      mk('t3', 'p1', 'Desain UI/UX', 'doing', 'high', 2, ['t2'], ['desain'], ['Wireframe', 'Prototipe', 'Review desain']),
+      { ...mk('t3', 'p1', 'Desain UI/UX', 'doing', 'high', 2, ['t2'], ['desain'], ['Wireframe', 'Prototipe', 'Review desain']), icon: '🎨' },
       mk('t4', 'p1', 'Setup backend dan database', 'doing', 'urgent', 1, ['t2'], ['backend'], ['Skema database', 'Autentikasi']),
       mk('t5', 'p1', 'Bangun API', 'todo', 'high', 6, ['t4'], ['backend']),
       mk('t6', 'p1', 'Implementasi frontend', 'todo', 'medium', 10, ['t3', 't5'], ['frontend']),
       mk('t7', 'p1', 'Pengujian dan QA', 'todo', 'medium', 13, ['t6'], ['qa']),
       mk('t8', 'p1', 'Tulis dokumentasi', 'todo', 'low', 12, ['t5'], ['docs']),
-      mk('t9', 'p1', 'Peluncuran', 'todo', 'urgent', 16, ['t7', 't8'], ['rilis']),
+      { ...mk('t9', 'p1', 'Peluncuran', 'todo', 'urgent', 16, ['t7', 't8'], ['rilis']), icon: '🚀' },
       mk('a1', 'p2', 'Rapikan jadwal minggu ini', 'doing', 'medium', 0, [], ['rutin']),
       mk('a2', 'p2', 'Baca satu bab buku', 'todo', 'low', 3, []),
     ],
@@ -199,7 +199,11 @@ export const actions = {
   },
 
   renameProject(id: string, name: string) {
-    commit({ ...state, projects: state.projects.map((p) => (p.id === id ? { ...p, name } : p)) })
+    actions.updateProject(id, { name })
+  },
+
+  updateProject(id: string, patch: Partial<Omit<Project, 'id'>>) {
+    commit({ ...state, projects: state.projects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
   },
 
   removeProject(id: string) {

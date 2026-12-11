@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { actions, isBlocked, useStore } from '@/lib/store'
 import { PRIORITIES, STATUSES, priorityMeta } from '@/lib/meta'
-import { BlockedBadge, DueLabel, PriorityPill, StatusPill, SubProgress, TagList } from '@/components/ui-bits'
+import { BlockedBadge, DueLabel, PriorityPill, StatusPill, SubProgress, TagList, TaskIcon } from '@/components/ui-bits'
 import type { Priority, Project, Status, Task } from '@/lib/types'
 
 type SortKey = 'title' | 'status' | 'priority' | 'due'
@@ -117,11 +117,12 @@ export function TableView({
               />
               <button className='min-w-0 text-left' onClick={() => onOpen(t.id)}>
                 <div className='flex items-center gap-2'>
+                  <TaskIcon icon={t.icon} />
                   <span className={cn('truncate font-medium', t.status === 'done' && 'text-muted-foreground line-through')}>{t.title}</span>
                   {isBlocked(t, all) && <BlockedBadge />}
                 </div>
                 {(showProject || t.tags.length > 0) && (
-                  <div className='mt-0.5 flex flex-wrap items-center gap-2'>
+                  <div className='mt-0.5 flex flex-wrap items-center gap-2 pl-6'>
                     {showProject && project && (
                       <span className='text-[11px] text-muted-foreground'>
                         {project.emoji} {project.name}

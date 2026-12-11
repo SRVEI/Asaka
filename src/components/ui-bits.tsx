@@ -1,10 +1,16 @@
-import { CalendarDays, ListChecks, Lock } from 'lucide-react'
+import { CalendarDays, FileText, ListChecks, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DUE_CLASS, dueInfo, priorityMeta, statusMeta } from '@/lib/meta'
 import type { Priority, Status, Task } from '@/lib/types'
 
 export const fieldCls =
   'h-8 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+/** Ikon halaman ala Notion: emoji pilihan pengguna, atau ikon dokumen default. */
+export function TaskIcon({ icon, className }: { icon?: string; className?: string }) {
+  if (icon) return <span className={cn('inline-flex w-4 shrink-0 justify-center leading-none', className)}>{icon}</span>
+  return <FileText className={cn('h-4 w-4 shrink-0 text-muted-foreground/70', className)} />
+}
 
 export function StatusPill({ status }: { status: Status }) {
   const m = statusMeta(status)

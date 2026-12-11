@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Columns3, Command as CommandIcon, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
+import { Columns3, Command as CommandIcon, Layers, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
 import { Toaster, toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import { BoardView } from '@/components/BoardView'
 import { FlowView } from '@/components/FlowView'
 import { TaskSheet } from '@/components/TaskSheet'
 import { CommandPalette } from '@/components/CommandPalette'
+import { IconPicker } from '@/components/IconPicker'
 import { fieldCls } from '@/components/ui-bits'
 import { PRIORITIES } from '@/lib/meta'
 import type { Priority, Status, ViewId } from '@/lib/types'
@@ -109,7 +110,18 @@ export default function App() {
 
       <main className='flex min-w-0 flex-1 flex-col'>
         <header className='flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5'>
-          <h1 className='truncate text-lg font-semibold'>{project ? `${project.emoji} ${project.name}` : 'Semua tugas'}</h1>
+          <div className='flex min-w-0 items-center gap-1.5'>
+            {project ? (
+              <IconPicker value={project.emoji} allowRemove={false} onChange={(emoji) => emoji && actions.updateProject(project.id, { emoji })}>
+                <button type='button' aria-label='Ganti ikon proyek' title='Ganti ikon proyek' className='rounded px-1 text-lg leading-none transition-colors hover:bg-accent'>
+                  {project.emoji}
+                </button>
+              </IconPicker>
+            ) : (
+              <Layers className='h-5 w-5 text-muted-foreground' />
+            )}
+            <h1 className='truncate text-lg font-semibold'>{project ? project.name : 'Semua tugas'}</h1>
+          </div>
           <select className={cn(fieldCls, 'md:hidden')} value={effScope} onChange={(e) => setScope(e.target.value)} aria-label='Pilih proyek'>
             <option value='all'>Semua tugas</option>
             {projects.map((p) => (

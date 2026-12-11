@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import { Plus, SmilePlus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { actions, isBlocked, uid, useStore, wouldCycle } from '@/lib/store'
 import { PRIORITIES, STATUSES } from '@/lib/meta'
 import { fieldCls } from '@/components/ui-bits'
+import { IconPicker } from '@/components/IconPicker'
 import type { Priority, Status } from '@/lib/types'
 
 export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
@@ -36,6 +37,18 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
               <SheetDescription className='text-xs'>
                 {project?.emoji} {project?.name}
               </SheetDescription>
+              <IconPicker value={task.icon} onChange={(icon) => actions.updateTask(task.id, { icon })}>
+                {task.icon ? (
+                  <button type='button' aria-label='Ganti ikon' title='Ganti ikon' className='mt-4 rounded-md p-1 text-5xl leading-none transition-colors hover:bg-accent'>
+                    {task.icon}
+                  </button>
+                ) : (
+                  <button type='button' className='mt-4 flex items-center gap-1.5 rounded px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent'>
+                    <SmilePlus className='h-3.5 w-3.5' />
+                    Tambah ikon
+                  </button>
+                )}
+              </IconPicker>
               <Input
                 value={task.title}
                 onChange={(e) => actions.updateTask(task.id, { title: e.target.value })}

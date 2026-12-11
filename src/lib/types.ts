@@ -11,6 +11,8 @@ export interface Task {
   id: string
   projectId: string
   title: string
+  /** Emoji ikon halaman, opsional (data lama tidak punya) */
+  icon?: string
   notes: string
   status: Status
   priority: Priority

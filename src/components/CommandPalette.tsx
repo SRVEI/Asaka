@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Layers, Moon, Plus, Redo2, Sun, Undo2 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { StatusPill } from '@/components/ui-bits'
+import { StatusPill, TaskIcon } from '@/components/ui-bits'
 import type { Project, Task, ViewId } from '@/lib/types'
 
 interface Props {
@@ -92,8 +92,9 @@ export function CommandPalette(props: Props) {
             <CommandGroup heading='Tugas'>
               {tasks.map((t) => (
                 <CommandItem key={t.id} value={`tugas ${t.title} ${t.tags.join(' ')} ${t.id}`} onSelect={run(() => props.onOpenTask(t.id))}>
-                  <span className='w-4 text-center'>{projectOf.get(t.projectId)?.emoji}</span>
+                  <TaskIcon icon={t.icon} />
                   <span className='flex-1 truncate'>{t.title}</span>
+                  <span className='text-xs text-muted-foreground'>{projectOf.get(t.projectId)?.emoji}</span>
                   <StatusPill status={t.status} />
                 </CommandItem>
               ))}

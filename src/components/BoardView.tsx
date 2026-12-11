@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { actions, isBlocked, useStore } from '@/lib/store'
 import { STATUSES } from '@/lib/meta'
-import { BlockedBadge, DueLabel, PriorityPill, SubProgress, TagList } from '@/components/ui-bits'
+import { BlockedBadge, DueLabel, PriorityPill, SubProgress, TagList, TaskIcon } from '@/components/ui-bits'
 import type { Status, Task } from '@/lib/types'
 
 export function BoardView({
@@ -58,7 +58,10 @@ export function BoardView({
                   onKeyDown={(e) => e.key === 'Enter' && onOpen(t.id)}
                   className='cursor-pointer space-y-2 rounded-md border bg-card p-2.5 shadow-sm transition-shadow hover:shadow focus-visible:ring-2 focus-visible:ring-ring'
                 >
-                  <p className={cn('text-sm font-medium leading-snug', t.status === 'done' && 'text-muted-foreground line-through')}>{t.title}</p>
+                  <p className='flex items-start gap-2 text-sm font-medium leading-snug'>
+                    <TaskIcon icon={t.icon} className='mt-0.5' />
+                    <span className={cn(t.status === 'done' && 'text-muted-foreground line-through')}>{t.title}</span>
+                  </p>
                   <TagList tags={t.tags} />
                   <div className='flex flex-wrap items-center gap-2'>
                     <PriorityPill priority={t.priority} />

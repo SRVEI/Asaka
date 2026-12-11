@@ -181,7 +181,10 @@ export function FlowView({
                     )}
                     style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H, borderLeft: `4px solid ${m.color}` }}
                   >
-                    <div className={cn('line-clamp-2 text-[13px] font-medium leading-snug', done && 'line-through')}>{t.title}</div>
+                    <div className={cn('line-clamp-2 text-[13px] font-medium leading-snug', done && 'line-through')}>
+                      {t.icon && <span className='mr-1'>{t.icon}</span>}
+                      {t.title}
+                    </div>
                     <div className='mt-1 flex items-center gap-2 text-[11px] text-muted-foreground'>
                       <span>{m.label}</span>
                       <DueLabel task={t} />

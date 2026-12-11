@@ -4,7 +4,7 @@ import { id as idLocale } from 'date-fns/locale'
 import { isBlocked, useStore } from '@/lib/store'
 import { STATUSES, priorityMeta } from '@/lib/meta'
 import { layoutFlow } from '@/lib/flow'
-import { DueLabel, PriorityPill } from '@/components/ui-bits'
+import { DueLabel, PriorityPill, TaskIcon } from '@/components/ui-bits'
 import type { Task } from '@/lib/types'
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
@@ -21,6 +21,7 @@ function Row({ t, onOpen }: { t: Task; onOpen: (id: string) => void }) {
   return (
     <li>
       <button className='flex w-full items-center gap-3 rounded px-2 py-1.5 text-left hover:bg-accent' onClick={() => onOpen(t.id)}>
+        <TaskIcon icon={t.icon} />
         <span className='min-w-0 flex-1 truncate'>{t.title}</span>
         <PriorityPill priority={t.priority} />
         <DueLabel task={t} />
@@ -98,6 +99,7 @@ export function SummaryView({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: str
               <li key={t.id} className='flex items-center gap-2'>
                 <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-[11px] font-medium text-red-700 dark:bg-red-900/40 dark:text-red-200'>{i + 1}</span>
                 <button className='min-w-0 flex-1 truncate rounded px-1 py-1 text-left hover:bg-accent' onClick={() => onOpen(t.id)}>
+                  {t.icon && <span className='mr-1.5'>{t.icon}</span>}
                   {t.title}
                 </button>
                 <DueLabel task={t} />
