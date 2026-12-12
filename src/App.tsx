@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Columns3, Command as CommandIcon, Layers, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
+import { format } from 'date-fns'
+import { Columns3, Layers, LayoutDashboard, Plus, Search, Table2, Workflow } from 'lucide-react'
 import { Toaster, toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { actions, useStore } from '@/lib/store'
+import { actions, isBlocked, useStore } from '@/lib/store'
 import { useTheme } from '@/hooks/useTheme'
 import { Sidebar } from '@/components/Sidebar'
 import { SummaryView } from '@/components/SummaryView'
@@ -18,6 +18,8 @@ import { IconPicker } from '@/components/IconPicker'
 import { fieldCls } from '@/components/ui-bits'
 import { PRIORITIES } from '@/lib/meta'
 import type { Priority, Status, ViewId } from '@/lib/types'
+import { pageActions, usePages } from '@/lib/pages'
+import { PageEditor } from '@/components/PageEditor'
 
 const VIEWS: { id: ViewId; label: string; icon: LucideIcon }[] = [
   { id: 'summary', label: 'Ringkasan', icon: LayoutDashboard },
@@ -30,6 +32,9 @@ const ghostCtl = 'h-7 rounded px-2 text-xs text-muted-foreground transition-colo
 
 export default function App() {
   const { projects, tasks } = useStore()
+  const pages = usePages()
+  const [activePageId, setActivePageId] = useState<string | null>(null)
+  const activePage = pages.find((page) => page.id === activePageId && page.deletedAt === null) ?? null
   const { dark, toggle } = useTheme()
   const [scope, setScope] = useState('all')
   const [view, setView] = useState<ViewId>('summary')
@@ -49,10 +54,24 @@ export default function App() {
       if (hideDone && t.status === 'done') return false
       if (prio !== 'all' && t.priority !== prio) return false
       if (!q) return true
-      return t.title.toLowerCase().includes(q) || t.tags.some((x) => x.toLowerCase().includes(q))
+      const projectName = projects.find((p) => p.id === t.projectId)?.name ?? ''
+      return t.title.toLowerCase().includes(q) ||
+        t.notes.toLowerCase().includes(q) ||
+        t.tags.some((x) => x.toLowerCase().includes(q)) ||
+        projectName.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q)
     })
-  }, [scoped, query, hideDone, prio])
+  }, [scoped, query, hideDone, prio, projects])
   const openCount = scoped.filter((t) => t.status !== 'done').length
+  const stats = useMemo(() => {
+    const today = format(new Date(), 'yyyy-MM-dd')
+    const open = scoped.filter((t) => t.status !== 'done')
+    return {
+      done: scoped.length - open.length,
+      overdue: open.filter((t) => t.due && t.due < today).length,
+      blocked: open.filter((t) => isBlocked(t, tasks)).length,
+    }
+  }, [scoped, tasks])
 
   const defaultProject = effScope === 'all' ? projects[0]?.id : effScope
 
@@ -109,12 +128,31 @@ export default function App() {
 
   return (
     <div className='flex h-full'>
-      <Sidebar projects={projects} tasks={tasks} scope={effScope} onScope={setScope} dark={dark} onToggleTheme={toggle} />
+      <Sidebar
+        projects={projects}
+        tasks={tasks}
+        scope={effScope}
+        onScope={setScope}
+        openId={openId}
+        onOpenTask={setOpenId}
+        onNewTask={createAndOpen}
+        onPalette={() => setPaletteOpen(true)}
+        dark={dark}
+        onToggleTheme={toggle}
+          pages={pages}
+          activePageId={activePageId}
+          onOpenPage={setActivePageId}
+          onNewPage={(parentId = null) => { const page = pageActions.create(parentId); setActivePageId(page.id) }}
+      />
 
       <main className='flex min-w-0 flex-1 flex-col'>
-        {/* Topbar tipis: breadcrumb kiri, pencarian kanan */}
-        <header className='flex h-11 shrink-0 items-center gap-2 px-3'>
-          <select className={cn(fieldCls, 'h-7 md:hidden')} value={effScope} onChange={(e) => setScope(e.target.value)} aria-label='Pilih proyek'>
+          {activePage ? (
+            <PageEditor key={activePage.id} page={activePage} onBack={() => setActivePageId(null)} onCreateChild={() => { const page = pageActions.create(activePage.id); setActivePageId(page.id) }} />
+          ) : (
+            <>
+        {/* Bar tab ala Obsidian: tab halaman aktif di kiri, pencarian kanan */}
+        <header className='flex h-10 shrink-0 items-end gap-2 border-b bg-sidebar px-2'>
+          <select className={cn(fieldCls, 'mb-1.5 h-7 md:hidden')} value={effScope} onChange={(e) => setScope(e.target.value)} aria-label='Pilih proyek'>
             <option value='all'>Semua tugas</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -122,28 +160,22 @@ export default function App() {
               </option>
             ))}
           </select>
-          <div className='hidden min-w-0 items-center gap-1.5 text-sm md:flex'>
-            <span className='text-muted-foreground'>Asaka</span>
-            <span className='text-muted-foreground/50'>/</span>
+          <div className='-mb-px hidden h-8 min-w-0 max-w-xs items-center gap-2 rounded-t-md border border-b-0 bg-background px-3 text-[13px] md:flex'>
             {project ? <span>{project.emoji}</span> : <Layers className='h-4 w-4 text-muted-foreground' />}
             <span className='truncate'>{project ? project.name || 'Tanpa judul' : 'Semua tugas'}</span>
           </div>
 
-          <div className='ml-auto flex items-center gap-1'>
+          <div className='mb-1.5 ml-auto flex items-center gap-1'>
             <div className='relative'>
               <Search className='pointer-events-none absolute left-2 top-1.5 h-4 w-4 text-muted-foreground' />
               <Input
                 ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Cari  ( / )'
-                className='h-7 w-36 border-transparent bg-muted/70 pl-8 text-[13px] shadow-none focus-visible:bg-background md:w-52'
+                placeholder='Cari judul, catatan, label…  ( / )'
+                className='h-7 w-36 border-transparent bg-background/60 pl-8 text-[13px] shadow-none focus-visible:bg-background md:w-56'
               />
             </div>
-            <Button size='sm' variant='ghost' className='h-7 px-2' onClick={() => setPaletteOpen(true)} title='Command palette (Ctrl+K)' aria-label='Buka command palette'>
-              <CommandIcon className='h-4 w-4' />
-              <span className='ml-1 hidden text-xs text-muted-foreground lg:inline'>Ctrl K</span>
-            </Button>
           </div>
         </header>
 
@@ -184,7 +216,7 @@ export default function App() {
                   title={`${v.label} (${i + 1})`}
                   className={cn(
                     'flex items-center gap-1.5 border-b-2 border-transparent px-2.5 pb-2 pt-1 text-sm text-muted-foreground transition-colors hover:text-foreground',
-                    view === v.id && 'border-foreground font-medium text-foreground',
+                    view === v.id && 'border-primary font-medium text-foreground',
                   )}
                 >
                   <v.icon className='h-4 w-4' />
@@ -220,7 +252,7 @@ export default function App() {
                 onClick={createAndOpen}
                 disabled={!defaultProject}
                 title='Tugas baru (n)'
-                className='ml-1 flex h-7 items-center gap-1 rounded-md bg-[#2383e2] px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#0077d4] disabled:opacity-50'
+                className='ml-1 flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50'
               >
                 <Plus className='h-4 w-4' />
                 Baru
@@ -243,6 +275,18 @@ export default function App() {
             </>
           )}
         </div>
+
+        {/* Status bar ala Obsidian */}
+        <footer className='flex h-6 shrink-0 items-center gap-4 border-t bg-sidebar px-3 text-[11px] text-muted-foreground'>
+          <span>{openCount} terbuka</span>
+          <span>{stats.done} selesai</span>
+          {stats.overdue > 0 && <span className='text-red-500 dark:text-red-400'>{stats.overdue} terlambat</span>}
+          {stats.blocked > 0 && <span className='text-amber-600 dark:text-amber-400'>{stats.blocked} terblokir</span>}
+          <span className='ml-auto hidden sm:inline'>{VIEWS.find((v) => v.id === view)?.label}</span>
+          <span className='hidden sm:inline'>Ctrl K perintah · n tugas baru</span>
+        </footer>
+            </>
+          )}
       </main>
 
       <TaskSheet taskId={openId} onClose={() => setOpenId(null)} />
