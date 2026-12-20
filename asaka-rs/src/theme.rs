@@ -1,9 +1,27 @@
-//! Tema monokrom (hitam/putih/abu) dengan warna hanya untuk makna:
+//! Tema ala Positivus: latar hitam pekat, kartu biru-arang (#191a23),
+//! aksen hijau limau (#b9ff66). Warna fungsional tetap dipakai untuk makna:
 //! status, prioritas, tenggat, dan jalur kritis.
 
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Theme, Ui, Visuals};
 
 use crate::model::{DueTone, Priority, Status};
+
+// ----- Palet Positivus -------------------------------------------------------
+const BLACK: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
+const DARK: Color32 = Color32::from_rgb(0x19, 0x1a, 0x23);
+const INK: Color32 = Color32::from_rgb(0x12, 0x13, 0x1a);
+const CARD: Color32 = Color32::from_rgb(0x1f, 0x21, 0x2c);
+const HOVER: Color32 = Color32::from_rgb(0x2c, 0x2f, 0x3d);
+const LINE_DARK: Color32 = Color32::from_rgb(0x30, 0x33, 0x42);
+const LIME: Color32 = Color32::from_rgb(0xb9, 0xff, 0x66);
+const WHITE: Color32 = Color32::from_rgb(0xff, 0xff, 0xff);
+const TEXT_DARK: Color32 = Color32::from_rgb(0xe8, 0xea, 0xf0);
+const TEXT_DIM: Color32 = Color32::from_rgb(0xa0, 0xa3, 0xb0);
+
+// Light Positivus palette
+const PAPER: Color32 = Color32::from_rgb(0xf3, 0xf3, 0xf3);
+const LINE_LIGHT: Color32 = Color32::from_rgb(0x19, 0x1a, 0x23);
+const TEXT_LIGHT_DIM: Color32 = Color32::from_rgb(0x5a, 0x5d, 0x6e);
 
 pub fn apply(ctx: &egui::Context, dark: bool) {
     ctx.set_theme(if dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
@@ -11,8 +29,8 @@ pub fn apply(ctx: &egui::Context, dark: bool) {
     ctx.set_visuals_of(Theme::Light, visuals(false));
     ctx.all_styles_mut(|s| {
         s.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        s.spacing.button_padding = egui::vec2(8.0, 4.0);
-        s.spacing.interact_size.y = 24.0;
+        s.spacing.button_padding = egui::vec2(10.0, 5.0);
+        s.spacing.interact_size.y = 26.0;
         s.interaction.tooltip_delay = 0.3;
         use egui::{FontFamily::Proportional, FontId, TextStyle};
         s.text_styles.insert(TextStyle::Heading, FontId::new(20.0, Proportional));
@@ -24,55 +42,83 @@ pub fn apply(ctx: &egui::Context, dark: bool) {
 
 fn visuals(dark: bool) -> Visuals {
     let mut v = if dark { Visuals::dark() } else { Visuals::light() };
-    let g = |x: u8| Color32::from_gray(x);
-    let (bg, panel, field, faint, line, text, weak, hover, active) = if dark {
-        (g(8), g(14), g(22), g(18), g(38), g(232), g(150), g(34), g(52))
-    } else {
-        (g(250), g(244), g(255), g(238), g(214), g(20), g(110), g(228), g(210))
-    };
-    v.panel_fill = panel;
-    v.window_fill = panel;
-    v.extreme_bg_color = field;
-    v.faint_bg_color = faint;
-    v.window_stroke = Stroke::new(1.0, line);
     v.override_text_color = None;
-    v.hyperlink_color = text;
-    v.selection.bg_fill = if dark { g(70) } else { g(200) };
-    v.selection.stroke = Stroke::new(1.0, text);
-    let r = CornerRadius::same(6);
-    v.window_corner_radius = CornerRadius::same(10);
+    let r = CornerRadius::same(9);
+    v.window_corner_radius = CornerRadius::same(12);
     v.menu_corner_radius = r;
-    for (w, fill) in [
-        (&mut v.widgets.noninteractive, panel),
-        (&mut v.widgets.inactive, faint),
-        (&mut v.widgets.hovered, hover),
-        (&mut v.widgets.active, active),
-        (&mut v.widgets.open, hover),
-    ] {
-        w.bg_fill = fill;
-        w.weak_bg_fill = fill;
-        w.corner_radius = r;
-        w.expansion = 0.0;
+
+    if dark {
+        v.panel_fill = DARK;
+        v.window_fill = DARK;
+        v.extreme_bg_color = CARD;
+        v.faint_bg_color = INK;
+        v.window_stroke = Stroke::new(1.0, LINE_DARK);
+        v.hyperlink_color = LIME;
+        v.selection.bg_fill = LIME;
+        v.selection.stroke = Stroke::new(1.0, BLACK);
+
+        for (w, fill) in [
+            (&mut v.widgets.noninteractive, DARK),
+            (&mut v.widgets.inactive, CARD),
+            (&mut v.widgets.hovered, HOVER),
+            (&mut v.widgets.active, LIME),
+            (&mut v.widgets.open, HOVER),
+        ] {
+            w.bg_fill = fill;
+            w.weak_bg_fill = fill;
+            w.corner_radius = r;
+            w.expansion = 0.0;
+        }
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE_DARK);
+        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT_DARK);
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT_DARK);
+        v.widgets.inactive.bg_stroke = Stroke::NONE;
+        v.widgets.hovered.fg_stroke = Stroke::new(1.5, LIME);
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0, LIME);
+        v.widgets.active.fg_stroke = Stroke::new(1.5, BLACK);
+        v.widgets.active.bg_stroke = Stroke::NONE;
+        v.widgets.open.fg_stroke = Stroke::new(1.0, TEXT_DARK);
+    } else {
+        v.panel_fill = PAPER;
+        v.window_fill = WHITE;
+        v.extreme_bg_color = WHITE;
+        v.faint_bg_color = PAPER;
+        v.window_stroke = Stroke::new(1.0, LINE_LIGHT);
+        v.hyperlink_color = LINE_LIGHT;
+        v.selection.bg_fill = LIME;
+        v.selection.stroke = Stroke::new(1.0, BLACK);
+
+        for (w, fill) in [
+            (&mut v.widgets.noninteractive, WHITE),
+            (&mut v.widgets.inactive, WHITE),
+            (&mut v.widgets.hovered, PAPER),
+            (&mut v.widgets.active, LINE_LIGHT),
+            (&mut v.widgets.open, PAPER),
+        ] {
+            w.bg_fill = fill;
+            w.weak_bg_fill = fill;
+            w.corner_radius = r;
+            w.expansion = 0.0;
+        }
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE_LIGHT);
+        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, LINE_LIGHT);
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0, LINE_LIGHT);
+        v.widgets.inactive.bg_stroke = Stroke::NONE;
+        v.widgets.hovered.fg_stroke = Stroke::new(1.5, BLACK);
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0, LIME);
+        v.widgets.active.fg_stroke = Stroke::new(1.5, WHITE);
+        v.widgets.active.bg_stroke = Stroke::NONE;
+        v.widgets.open.fg_stroke = Stroke::new(1.0, LINE_LIGHT);
     }
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, line);
-    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, text);
-    v.widgets.inactive.fg_stroke = Stroke::new(1.0, text);
-    v.widgets.inactive.bg_stroke = Stroke::NONE;
-    v.widgets.hovered.fg_stroke = Stroke::new(1.5, text);
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0, line);
-    v.widgets.active.fg_stroke = Stroke::new(1.5, text);
-    v.widgets.active.bg_stroke = Stroke::new(1.0, weak);
-    v.widgets.open.fg_stroke = Stroke::new(1.0, text);
-    let _ = bg;
     v
 }
 
 pub fn bg(ui: &Ui) -> Color32 {
-    if ui.visuals().dark_mode { Color32::from_gray(8) } else { Color32::from_gray(250) }
+    if ui.visuals().dark_mode { BLACK } else { PAPER }
 }
 
 pub fn card(ui: &Ui) -> Color32 {
-    if ui.visuals().dark_mode { Color32::from_gray(18) } else { Color32::WHITE }
+    if ui.visuals().dark_mode { DARK } else { WHITE }
 }
 
 pub fn line(ui: &Ui) -> Color32 {
@@ -80,7 +126,7 @@ pub fn line(ui: &Ui) -> Color32 {
 }
 
 pub fn weak(ui: &Ui) -> Color32 {
-    if ui.visuals().dark_mode { Color32::from_gray(140) } else { Color32::from_gray(115) }
+    if ui.visuals().dark_mode { TEXT_DIM } else { TEXT_LIGHT_DIM }
 }
 
 pub fn strong(ui: &Ui) -> Color32 {
@@ -112,11 +158,11 @@ pub fn priority_pill(ui: &mut Ui, p: Priority) -> egui::Response {
 }
 
 fn pill(ui: &mut Ui, color: Color32, text: &str) -> egui::Response {
-    let fill = color.gamma_multiply(if ui.visuals().dark_mode { 0.18 } else { 0.14 });
+    let fill = color.gamma_multiply(if ui.visuals().dark_mode { 0.22 } else { 0.16 });
     egui::Frame::new()
         .fill(fill)
         .corner_radius(CornerRadius::same(9))
-        .inner_margin(egui::Margin::symmetric(7, 1))
+        .inner_margin(egui::Margin::symmetric(8, 2))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
@@ -146,7 +192,8 @@ pub fn section_title(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text.to_uppercase()).small().strong().color(weak(ui)));
 }
 
-/// Ikon jendela 64x64: lingkaran putih dengan tiga titik alur, di atas hitam.
+/// Ikon jendela 64x64 ala Positivus: kotak hitam membulat dengan tiga titik
+/// alur hijau limau.
 pub fn app_icon() -> egui::IconData {
     const N: usize = 64;
     let mut rgba = vec![0u8; N * N * 4];
@@ -163,13 +210,14 @@ pub fn app_icon() -> egui::IconData {
             if outside > 0.5 {
                 continue;
             }
-            let mut v = 12u8;
             let near_node = nodes.iter().any(|&(nx, ny)| ((fx - nx).powi(2) + (fy - ny).powi(2)).sqrt() < 6.0);
             let near_edge = seg_dist(fx, fy, nodes[0], nodes[1]) < 1.6 || seg_dist(fx, fy, nodes[1], nodes[2]) < 1.6;
-            if near_node || near_edge {
-                v = 240;
-            }
-            rgba[i..i + 4].copy_from_slice(&[v, v, v, 255]);
+            let (r, g, b) = if near_node || near_edge {
+                (0xb9, 0xff, 0x66)
+            } else {
+                (0x0f, 0x10, 0x16)
+            };
+            rgba[i..i + 4].copy_from_slice(&[r, g, b, 255]);
         }
     }
     egui::IconData { rgba, width: N as u32, height: N as u32 }
