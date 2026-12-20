@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { format } from 'date-fns'
-import { ChevronRight, ChevronsDownUp, Command, Download, FolderPlus, Layers, Moon, Plus, RotateCcw, SquarePen, Sun, Trash2, Upload, Star, FilePlus2 } from 'lucide-react'
+import { ChevronRight, ChevronsDownUp, Command, Download, FolderPlus, Layers, Moon, Plus, RotateCcw, Settings, SquarePen, Sun, Trash2, Upload, Star, FilePlus2 } from 'lucide-react'
 import { pageActions, type WorkspacePage } from '@/lib/pages'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { actions } from '@/lib/store'
 import { TaskIcon } from '@/components/ui-bits'
+import { Logo } from '@/components/Logo'
 import type { Project, Task } from '@/lib/types'
 import { validateImportedState } from '@/lib/validation'
 
@@ -28,6 +29,8 @@ interface Props {
   activePageId: string | null
   onOpenPage: (id: string) => void
   onNewPage: (parentId?: string | null) => void
+  onOpenSettings: () => void
+  showCompleted: boolean
 }
 
 function IconButton({ label, onClick, small, children }: { label: string; onClick: () => void; small?: boolean; children: ReactNode }) {
@@ -48,7 +51,7 @@ function IconButton({ label, onClick, small, children }: { label: string; onClic
 }
 
 /** Ribbon ikon (ala Obsidian) + penjelajah proyek berbentuk pohon. */
-export function Sidebar({ projects, tasks, scope, onScope, openId, onOpenTask, onNewTask, onPalette, dark, onToggleTheme, pages, activePageId, onOpenPage, onNewPage }: Props) {
+export function Sidebar({ projects, tasks, scope, onScope, openId, onOpenTask, onNewTask, onPalette, dark, onToggleTheme, pages, activePageId, onOpenPage, onNewPage, onOpenSettings, showCompleted }: Props) {
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
   const [showTrash, setShowTrash] = useState(false)
@@ -132,8 +135,8 @@ export function Sidebar({ projects, tasks, scope, onScope, openId, onOpenTask, o
     <aside className='hidden shrink-0 md:flex'>
       {/* Ribbon */}
       <div className='flex w-11 flex-col items-center gap-1 border-r bg-ribbon py-2'>
-        <div title='Asaka' className='mb-2 flex h-7 w-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground'>
-          A
+        <div title='Asaka' className='mb-2 flex h-7 w-7 items-center justify-center'>
+          <Logo className='h-7 w-7' />
         </div>
         <IconButton label='Command palette (Ctrl+K)' onClick={onPalette}>
           <Command className='h-4 w-4' />
@@ -143,6 +146,9 @@ export function Sidebar({ projects, tasks, scope, onScope, openId, onOpenTask, o
         </IconButton>
 
         <div className='mt-auto flex flex-col items-center gap-1'>
+          <IconButton label='Pengaturan' onClick={onOpenSettings}>
+            <Settings className='h-4 w-4' />
+          </IconButton>
           <IconButton label={dark ? 'Mode terang' : 'Mode gelap'} onClick={onToggleTheme}>
             {dark ? <Sun className='h-4 w-4' /> : <Moon className='h-4 w-4' />}
           </IconButton>
@@ -220,7 +226,7 @@ export function Sidebar({ projects, tasks, scope, onScope, openId, onOpenTask, o
           <div className='mt-1 space-y-px'>
             {projects.map((p) => {
               const open = expanded.has(p.id)
-              const list = tasks.filter((t) => t.projectId === p.id).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
+              const list = tasks.filter((t) => t.projectId === p.id && (showCompleted || t.status !== 'done')).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
               return (
                 <div key={p.id}>
                   <div className='group flex items-center'>

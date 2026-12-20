@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Layers, Moon, Plus, Redo2, Sun, Undo2 } from 'lucide-react'
+import { Layers, Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { StatusPill, TaskIcon } from '@/components/ui-bits'
@@ -19,6 +19,7 @@ interface Props {
   onToggleTheme: () => void
   onUndo: () => void
   onRedo: () => void
+  onOpenSettings: () => void
 }
 
 export function CommandPalette(props: Props) {
@@ -59,6 +60,10 @@ export function CommandPalette(props: Props) {
             {dark ? <Sun /> : <Moon />}
             {dark ? 'Mode terang' : 'Mode gelap'}
           </CommandItem>
+          <CommandItem value='aksi pengaturan settings preferensi' onSelect={run(props.onOpenSettings)}>
+            <Settings />
+            Pengaturan
+          </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />
@@ -91,7 +96,7 @@ export function CommandPalette(props: Props) {
             <CommandSeparator />
             <CommandGroup heading='Tugas'>
               {tasks.map((t) => (
-                <CommandItem key={t.id} value={`tugas ${t.title} ${t.tags.join(' ')} ${t.id}`} onSelect={run(() => props.onOpenTask(t.id))}>
+                <CommandItem key={t.id} value={`tugas ${t.title} ${t.notes} ${t.tags.join(' ')} ${projectOf.get(t.projectId)?.name ?? ''} ${t.status} ${t.priority} ${t.id}`} onSelect={run(() => props.onOpenTask(t.id))}>
                   <TaskIcon icon={t.icon} />
                   <span className='flex-1 truncate'>{t.title}</span>
                   <span className='text-xs text-muted-foreground'>{projectOf.get(t.projectId)?.emoji}</span>

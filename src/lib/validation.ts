@@ -40,7 +40,12 @@ export function validateImportedState(value: unknown): { state: State } | { erro
       !(item.due === null || isDate(item.due)) || !isTextArray(item.tags) ||
       !Array.isArray(item.subtasks) || !isTextArray(item.deps) || !isTimestamp(item.createdAt) ||
       !(item.completedAt === null || isTimestamp(item.completedAt)) ||
-      (item.icon !== undefined && !isText(item.icon))) {
+      (item.icon !== undefined && !isText(item.icon)) ||
+      (item.pinned !== undefined && typeof item.pinned !== 'boolean') ||
+      (item.archived !== undefined && typeof item.archived !== 'boolean') ||
+      (item.estimateMin !== undefined && item.estimateMin !== null && !isTimestamp(item.estimateMin)) ||
+      (item.spentMin !== undefined && !isTimestamp(item.spentMin)) ||
+      (item.repeat !== undefined && !['none', 'daily', 'weekly', 'monthly'].includes(String(item.repeat)))) {
       return { error: `${label} tidak valid. Periksa judul, status, prioritas, tanggal, label, dan catatannya.` }
     }
     if (taskIds.has(item.id)) return { error: `ID tugas duplikat: ${item.id}` }

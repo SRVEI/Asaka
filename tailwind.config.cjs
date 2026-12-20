@@ -41,6 +41,8 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        sidebar: "hsl(var(--sidebar))",
+        ribbon: "hsl(var(--ribbon))",
       },
       borderRadius: {
         lg: "var(--radius)",

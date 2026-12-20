@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apply, useSettings } from '@/lib/settings'
 
 const KEY = 'asaka:theme'
 
@@ -10,17 +11,19 @@ export function useTheme() {
     } catch {
       // abaikan
     }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
+    return true
   })
+  const settings = useSettings()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
+    apply(settings)
     try {
       localStorage.setItem(KEY, dark ? 'dark' : 'light')
     } catch {
       // abaikan
     }
-  }, [dark])
+  }, [dark, settings])
 
-  return { dark, toggle: () => setDark((d) => !d) }
+  return { dark, toggle: () => setDark((d) => !d), setDark }
 }

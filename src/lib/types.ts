@@ -1,5 +1,6 @@
 export type Status = 'todo' | 'doing' | 'review' | 'done'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
+export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly'
 
 export interface Subtask {
   id: string
@@ -24,6 +25,17 @@ export interface Task {
   deps: string[]
   createdAt: number
   completedAt: number | null
+  /** Disematkan di atas daftar */
+  pinned?: boolean
+  /** Diarsipkan (disembunyikan dari daftar utama) */
+  archived?: boolean
+  /** Pengulangan saat tugas diselesaikan */
+  repeat?: Repeat
+  /** Perkiraan waktu (menit) */
+  estimateMin?: number | null
+  /** Waktu tercatat (menit) */
+  spentMin?: number
+  updatedAt?: number
 }
 
 export interface Project {
@@ -37,4 +49,4 @@ export interface State {
   tasks: Task[]
 }
 
-export type ViewId = 'summary' | 'table' | 'board' | 'flow'
+export type ViewId = 'summary' | 'calendar' | 'table' | 'board' | 'flow'

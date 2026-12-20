@@ -15,6 +15,9 @@ const GROUPS: { label: string; items: Item[] }[] = [
       ['📌', 'pin penting'], ['📎', 'lampiran klip'], ['🗂️', 'arsip'], ['📊', 'grafik data chart'],
       ['📈', 'naik tren'], ['🗓️', 'kalender jadwal'], ['⏰', 'jam alarm waktu'], ['✅', 'selesai cek done'],
       ['🎯', 'target tujuan'], ['🧩', 'puzzle modul'], ['🛠️', 'alat perbaikan tools'], ['⚙️', 'pengaturan setting'],
+      ['📋', 'clipboard daftar checklist'], ['🗒️', 'memo catatan'], ['📑', 'tab dokumen'], ['📰', 'berita publikasi'],
+      ['🗃️', 'kotak arsip database'], ['🧾', 'nota laporan'], ['📬', 'kotak masuk inbox'], ['🔖', 'penanda bookmark'],
+      ['🗄️', 'lemari penyimpanan'], ['📍', 'lokasi penanda'], ['🧮', 'kalkulator hitung'], ['📆', 'kalender tanggal'],
     ],
   },
   {
@@ -24,6 +27,10 @@ const GROUPS: { label: string; items: Item[] }[] = [
       ['✨', 'baru kilau'], ['🧪', 'eksperimen tes'], ['🔬', 'riset penelitian'], ['🧠', 'otak pikir'],
       ['🎨', 'desain seni'], ['💻', 'kode laptop komputer'], ['🖥️', 'monitor desktop'], ['📱', 'ponsel mobile'],
       ['🔒', 'kunci keamanan'], ['🐛', 'bug galat'], ['🌐', 'web internet'], ['📣', 'pengumuman marketing'],
+      ['🧑‍💻', 'developer programmer'], ['🧑‍🎨', 'kreator seniman'], ['🧑‍🔬', 'ilmuwan riset'], ['🤖', 'robot ai otomatisasi'],
+      ['🧬', 'dna biologi'], ['🔭', 'teleskop eksplorasi'], ['🛰️', 'satelit teknologi'], ['🔌', 'plugin koneksi'],
+      ['🧰', 'toolkit perkakas'], ['🪄', 'magic kreativitas'], ['🎛️', 'kontrol panel'], ['🧱', 'komponen blok'],
+      ['🕸️', 'jaringan network'], ['📡', 'sinyal komunikasi'], ['🔋', 'energi baterai'], ['🧑‍🚀', 'astronaut luar angkasa'],
     ],
   },
   {
@@ -33,6 +40,10 @@ const GROUPS: { label: string; items: Item[] }[] = [
       ['🎓', 'kuliah sekolah'], ['💪', 'olahraga kuat'], ['🏃', 'lari'], ['🍳', 'masak makan'],
       ['☕', 'kopi'], ['🎵', 'musik'], ['🎮', 'game main'], ['✈️', 'perjalanan travel'],
       ['💰', 'uang keuangan'], ['🛒', 'belanja'], ['❤️', 'hati suka'], ['🕌', 'ibadah masjid'],
+      ['🧘', 'meditasi tenang'], ['🛌', 'istirahat tidur'], ['🧹', 'bersih rumah'], ['🧺', 'cucian rumah'],
+      ['🐾', 'hewan peliharaan'], ['🌻', 'bunga matahari'], ['🌳', 'pohon alam'], ['🌊', 'laut ombak'],
+      ['🏡', 'rumah hunian'], ['🚗', 'mobil kendaraan'], ['🚲', 'sepeda olahraga'], ['🎁', 'hadiah kejutan'],
+      ['🍀', 'keberuntungan'], ['🧳', 'koper perjalanan'], ['🗺️', 'peta petualangan'], ['🧑‍🍳', 'koki memasak'],
     ],
   },
   {
@@ -41,6 +52,9 @@ const GROUPS: { label: string; items: Item[] }[] = [
       ['⚪', 'putih bulat'], ['⚫', 'hitam bulat'], ['🔴', 'merah'], ['🟠', 'oranye'],
       ['🟡', 'kuning'], ['🟢', 'hijau'], ['🔵', 'biru'], ['🟣', 'ungu'],
       ['⚠️', 'peringatan warning'], ['❗', 'seru penting'], ['❓', 'tanya'], ['🔁', 'ulang rutin'],
+      ['🟤', 'cokelat'], ['🩷', 'pink muda'], ['🩵', 'biru muda'], ['🩶', 'abu abu'],
+      ['🚩', 'bendera prioritas'], ['🏷️', 'label tag'], ['♻️', 'daur ulang'], ['➕', 'tambah plus'],
+      ['➖', 'kurang minus'], ['🔔', 'notifikasi lonceng'], ['🔕', 'senyap'], ['💬', 'komentar diskusi'],
     ],
   },
 ]
@@ -99,9 +113,9 @@ export function IconPicker({
             <div key={g.label}>
               <p className='px-1 pb-1 text-[11px] font-medium text-muted-foreground'>{g.label}</p>
               <div className='grid grid-cols-8 gap-0.5'>
-                {g.items.map(([e, k]) => (
+                {g.items.map(([e, k], index) => (
                   <button
-                    key={e}
+                    key={`${e}-${index}`}
                     type='button'
                     title={k.split(' ')[0]}
                     onClick={() => pick(e)}

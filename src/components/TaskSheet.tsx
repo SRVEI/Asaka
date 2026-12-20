@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, SmilePlus, Trash2, X } from 'lucide-react'
+import { Archive, Pin, Plus, SmilePlus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import { actions, isBlocked, uid, useStore, wouldCycle } from '@/lib/store'
 import { PRIORITIES, STATUSES } from '@/lib/meta'
 import { fieldCls } from '@/components/ui-bits'
 import { IconPicker } from '@/components/IconPicker'
-import type { Priority, Status } from '@/lib/types'
+import type { Priority, Repeat, Status } from '@/lib/types'
 
 export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
   const { tasks, projects } = useStore()
@@ -106,6 +106,39 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
                   })
                 }
               />
+
+              <span className='text-muted-foreground'>Pengulangan</span>
+              <select className={fieldCls} value={task.repeat ?? 'none'} onChange={(e) => actions.updateTask(task.id, { repeat: e.target.value as Repeat })}>
+                <option value='none'>Tidak ada</option>
+                <option value='daily'>Harian</option>
+                <option value='weekly'>Mingguan</option>
+                <option value='monthly'>Bulanan</option>
+              </select>
+
+              <span className='text-muted-foreground'>Perkiraan</span>
+              <div className='flex items-center gap-2'>
+                <input
+                  type='number'
+                  min={0}
+                  className={`${fieldCls} flex-1`}
+                  value={task.estimateMin ?? ''}
+                  placeholder='menit'
+                  onChange={(e) => actions.updateTask(task.id, { estimateMin: e.target.value === '' ? null : Math.max(0, Number(e.target.value)) })}
+                />
+                <span className='text-xs text-muted-foreground'>menit</span>
+              </div>
+
+              <span className='text-muted-foreground'>Tercatat</span>
+              <div className='flex items-center gap-2'>
+                <input
+                  type='number'
+                  min={0}
+                  className={`${fieldCls} flex-1`}
+                  value={task.spentMin ?? 0}
+                  onChange={(e) => actions.updateTask(task.id, { spentMin: Math.max(0, Number(e.target.value) || 0) })}
+                />
+                <span className='text-xs text-muted-foreground'>menit</span>
+              </div>
             </div>
 
             {isBlocked(task, tasks) && (
@@ -181,6 +214,20 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
                 className='min-h-[120px]'
               />
             </section>
+
+            <div className='flex flex-wrap gap-1.5'>
+              <Button type='button' size='sm' variant={task.pinned ? 'default' : 'outline'} onClick={() => actions.togglePinned(task.id)}>
+                <Pin className='mr-1.5 h-3.5 w-3.5' />
+                {task.pinned ? 'Disematkan' : 'Sematkan'}
+              </Button>
+              <Button type='button' size='sm' variant={task.archived ? 'default' : 'outline'} onClick={() => actions.toggleArchived(task.id)}>
+                <Archive className='mr-1.5 h-3.5 w-3.5' />
+                {task.archived ? 'Diarsipkan' : 'Arsipkan'}
+              </Button>
+              <Button type='button' size='sm' variant='outline' onClick={() => actions.duplicateTask(task.id)}>
+                Duplikat
+              </Button>
+            </div>
 
             <Button
               variant='ghost'

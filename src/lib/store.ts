@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { addDays, format } from 'date-fns'
-import type { Priority, Project, State, Status, Task } from './types'
+import type { Priority, Project, Repeat, State, Status, Task } from './types'
 
 const KEY = 'asaka:v1'
 
@@ -137,6 +137,31 @@ export function wouldCycle(tasks: Task[], taskId: string, depId: string): boolea
 export const isBlocked = (task: Task, tasks: Task[]) =>
   task.status !== 'done' && task.deps.some((d) => tasks.find((t) => t.id === d)?.status !== 'done')
 
+const REPEAT_DAYS: Record<Repeat, number> = { none: 0, daily: 1, weekly: 7, monthly: 30 }
+
+/** Membuat salinan tugas berikutnya saat tugas berulang diselesaikan. */
+function nextOccurrence(task: Task): Task | null {
+  const repeat = task.repeat ?? 'none'
+  if (repeat === 'none') return null
+  const step = REPEAT_DAYS[repeat]
+  const due = task.due ? iso(step) : null
+  return {
+    ...task,
+    id: uid(),
+    title: task.title,
+    status: 'todo',
+    due,
+    subtasks: task.subtasks.map((s) => ({ ...s, id: uid(), done: false })),
+    deps: [],
+    createdAt: Date.now(),
+    completedAt: null,
+    pinned: false,
+    archived: false,
+    spentMin: 0,
+    updatedAt: Date.now(),
+  }
+}
+
 export const actions = {
   addTask(init: Partial<Task> & { projectId: string; title: string }): Task {
     const task: Task = {
@@ -150,6 +175,7 @@ export const actions = {
       deps: [],
       createdAt: Date.now(),
       completedAt: null,
+      updatedAt: Date.now(),
       ...init,
     }
     commit({ ...state, tasks: [...state.tasks, task] })
@@ -159,21 +185,40 @@ export const actions = {
   updateTask(id: string, patch: Partial<Task>) {
     const keys = Object.keys(patch)
     const typing = keys.length > 0 && keys.every((k) => k === 'title' || k === 'notes')
-    commit({
-      ...state,
-      tasks: state.tasks.map((t) => {
-        if (t.id !== id) return t
-        const next = { ...t, ...patch }
-        if (patch.status && patch.status !== t.status) {
-          next.completedAt = patch.status === 'done' ? Date.now() : null
-        }
-        return next
-      }),
-    }, { key: typing ? `${id}:${keys.join(',')}` : '' })
+    let spawned: Task | null = null
+    const tasks = state.tasks.map((t) => {
+      if (t.id !== id) return t
+      const next = { ...t, ...patch, updatedAt: Date.now() }
+      if (patch.status && patch.status !== t.status) {
+        next.completedAt = patch.status === 'done' ? Date.now() : null
+        if (patch.status === 'done') spawned = nextOccurrence(t)
+      }
+      return next
+    })
+    commit({ ...state, tasks: spawned ? [...tasks, spawned] : tasks }, { key: typing ? `${id}:${keys.join(',')}` : '' })
   },
 
   setStatus(id: string, status: Status) {
     actions.updateTask(id, { status })
+  },
+
+  /** Tandai selesai; jika semua subtugas selesai otomatis selesai, dan sebaliknya. */
+  toggleDone(id: string) {
+    const t = state.tasks.find((x) => x.id === id)
+    if (!t) return
+    actions.setStatus(id, t.status === 'done' ? 'todo' : 'done')
+  },
+
+  togglePinned(id: string) {
+    const t = state.tasks.find((x) => x.id === id)
+    if (!t) return
+    actions.updateTask(id, { pinned: !t.pinned })
+  },
+
+  toggleArchived(id: string) {
+    const t = state.tasks.find((x) => x.id === id)
+    if (!t) return
+    actions.updateTask(id, { archived: !t.archived, status: !t.archived ? t.status : 'done' })
   },
 
   setDeps(id: string, deps: string[]) {
@@ -190,6 +235,58 @@ export const actions = {
       ...state,
       tasks: state.tasks.filter((t) => t.id !== id).map((t) => ({ ...t, deps: t.deps.filter((d) => d !== id) })),
     })
+  },
+
+  duplicateTask(id: string): Task | null {
+    const t = state.tasks.find((x) => x.id === id)
+    if (!t) return null
+    const copy: Task = {
+      ...t,
+      id: uid(),
+      title: `${t.title} (salinan)`,
+      status: 'todo',
+      subtasks: t.subtasks.map((s) => ({ ...s, id: uid(), done: false })),
+      deps: [],
+      createdAt: Date.now(),
+      completedAt: null,
+      pinned: false,
+      archived: false,
+      spentMin: 0,
+      updatedAt: Date.now(),
+    }
+    commit({ ...state, tasks: [...state.tasks, copy] })
+    return copy
+  },
+
+  /** Pindahkan banyak tugas sekaligus ke status atau proyek lain. */
+  bulkPatch(ids: string[], patch: Partial<Task>) {
+    const set = new Set(ids)
+    commit({
+      ...state,
+      tasks: state.tasks.map((t) => (set.has(t.id) ? { ...t, ...patch, updatedAt: Date.now() } : t)),
+    })
+  },
+
+  clearCompleted(projectId?: string) {
+    const gone = new Set(
+      state.tasks.filter((t) => t.status === 'done' && (!projectId || t.projectId === projectId)).map((t) => t.id),
+    )
+    commit({
+      ...state,
+      tasks: state.tasks
+        .filter((t) => !gone.has(t.id))
+        .map((t) => ({ ...t, deps: t.deps.filter((d) => !gone.has(d)) })),
+    })
+  },
+
+  /** Simpan urutan baru hasil seret-lepas. */
+  reorderTasks(orderedIds: string[]) {
+    const order = new Map(orderedIds.map((id, i) => [id, i]))
+    const rest = state.tasks.filter((t) => !order.has(t.id))
+    const sorted = [...state.tasks]
+      .filter((t) => order.has(t.id))
+      .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    commit({ ...state, tasks: [...sorted, ...rest] })
   },
 
   addProject(name: string, emoji = '📁'): Project {
